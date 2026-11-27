@@ -584,18 +584,14 @@ static int fmta_last(struct word *words, int words_n, int llen, int br,
 {
 	int last = -1;
 	long cost, last_cost = 0;
-	int lwid = 0;		/* current line length */
-	int swid = 0;		/* amount of stretchable spaces */
 	int pos = words_n;
 	int i = pos - 1;
-	if (words[i].hy)	/* the last word is hyphenated */
-		lwid += words[i].hy;
 	while (i >= 0) {
-		lwid += words[i].wid;
-		if (i + 1 < pos)
-			lwid += words[i + 1].gap;
-		if (i + 1 < pos && words[i + 1].str)
-			swid += words[i + 1].gap;
+		int lwid;	/* current line length */
+		int swid;	/* amount of stretchable spaces */
+		lwid = words[pos - 1].totwid - words[i].totwid
+			+ words[i].wid + words[pos - 1].hy;
+		swid = words[pos - 1].totswid - words[i].totswid;
 		if (lwid > llen + swid * n_ssh / 100)
 			break;
 		cost = best[i];
@@ -650,22 +646,18 @@ static int fmta_fill(struct word *words, int words_n, int *out, int out_n,
 	for (i = 1; i < words_n + 1; i++)
 		best_pos[i] = -1;
 	for (pos = 1; pos <= words_n; pos++) {
-		int lwid = 0;		/* current line length */
-		int swid = 0;		/* amount of stretchable spaces */
-		int nspc = 0;		/* number of stretchable spaces */
-		int dwid = 0;		/* equal to swid, unless swid is zero */
 		int hyphenated = words[pos - 1].hy != 0;
-		lwid = words[pos - 1].hy;	/* non-zero if the last word is hyphenated */
 		i = pos - 1;
 		while (i >= 0) {
 			long cur;
-			lwid += words[i].wid;
-			if (i + 1 < pos)
-				lwid += words[i + 1].gap;
-			if (i + 1 < pos && words[i + 1].str) {
-				swid += words[i + 1].gap;
-				nspc++;
-			}
+			int lwid;	/* current line length */
+			int swid;	/* amount of stretchable spaces */
+			int nspc;	/* number of stretchable spaces */
+			int dwid;	/* equal to swid, unless swid is zero */
+			lwid = words[pos - 1].totwid - words[i].totwid
+				+ words[i].wid + words[pos - 1].hy;
+			swid = words[pos - 1].totswid - words[i].totswid;
+			nspc = words[pos - 1].totscnt - words[i].totscnt;
 			if (lwid > llen + swid * ssh0 / 100 && i + 1 < pos)
 				break;
 			dwid = swid;
